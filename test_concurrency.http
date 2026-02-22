@@ -1,0 +1,19 @@
+### Test create order
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "userId": "test-user-id",
+  "items": [
+    {
+      "productId": "test-product-id",
+      "quantity": 1
+    }
+  ]
+}
+
+### Test concurrency
+POST http://localhost:3000/api/actions/run-concurrency-test
+Content-Type: application/json
+
+{}

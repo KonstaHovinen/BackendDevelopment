@@ -1,0 +1,22 @@
+### Get ALl Products
+GET http://localhost:3000/api/products
+
+### Get Single Product (Replace ID with one from above)
+@productId = c74a1234-5678-90ab-cdef-1234567890ab
+GET http://localhost:3000/api/products/{{productId}}
+
+### Create an Order (Simulates Purchase)
+# This will SUCCEED if stock > 0
+# It uses a Transaction to ensure inventory is decremented safely.
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{
+  "userId": "d74a1234-5678-90ab-cdef-1234567890ab",
+  "items": [
+    {
+      "productId": "{{productId}}",
+      "quantity": 1
+    }
+  ]
+}

@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Demo - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000000;
+            color: #00ff00;
+            height: 100vh;
+            padding: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #00ff00;
+            flex-shrink: 0;
+        }
+
+        h1 {
+            color: #00ff00;
+            font-size: 1.8rem;
+            margin-bottom: 0;
+            font-weight: normal;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel h2 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            font-weight: normal;
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        #terminal-section {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .full-width-button {
+            grid-column: 1 / -1;
+        }
+
+        button {
+            background: #000000;
+            border: 1px solid #00ff00;
+            padding: 8px 12px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+        }
+
+        button:hover {
+            background: #00ff00;
+            color: #000000;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: #ff0000;
+            color: #000000;
+            border-color: #ff0000;
+        }
+
+        .btn-danger:hover {
+            background: #000000;
+            color: #ff0000;
+            border-color: #ff0000;
+        }
+
+        #terminal-output {
+            flex: 1;
+            background: #000000;
+            border: 1px solid #00ff00;
+            padding: 10px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #00ff00;
+        }
+
+        .terminal-line {
+            margin-bottom: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .terminal-error {
+            color: #ff4444;
+        }
+
+        .terminal-success {
+            color: #00ff88;
+        }
+
+        .terminal-info {
+            color: #00d9ff;
+        }
+
+        .terminal-prompt {
+            color: #00d9ff;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .result-table th {
+            background: #333333;
+            color: #00d9ff;
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #555555;
+        }
+
+        .result-table td {
+            padding: 6px 8px;
+            border: 1px solid #555555;
+            color: #ffffff;
+        }
+
+        .result-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .terminal-input-container {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        #terminal-input {
+            flex: 1;
+            background: #000000;
+            border: 1px solid #00ff00;
+            padding: 8px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        #terminal-input:focus {
+            outline: none;
+            border-color: #00ff88;
+        }
+
+        #inventory-section {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .inventory-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .refresh-status {
+            color: #888888;
+            font-size: 0.75rem;
+        }
+
+        .refresh-status.active {
+            color: #00ff00;
+        }
+
+        #inventory-table-container {
+            flex: 1;
+            overflow-y: auto;
+            background: #000000;
+            border: 1px solid #000000;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: #333333;
+            z-index: 10;
+        }
+
+        th {
+            padding: 8px;
+            text-align: left;
+            color: #00d9ff;
+            font-weight: 600;
+            border-bottom: 2px solid #00d9ff;
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #333333;
+            color: #ffffff;
+            font-size: 0.85rem;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .stock-cell {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .stock-low {
+            color: #ff4444;
+        }
+
+        .stock-normal {
+            color: #00ff88;
+        }
+
+        .stock-changed {
+            animation: highlight 1s ease;
+        }
+
+        @keyframes highlight {
+            0% { background: rgba(255, 255, 255, 0.3); }
+            100% { background: transparent; }
+        }
+
+        .price-cell {
+            color: #ffffff;
+        }
+
+        .timestamp {
+            color: #888888;
+            font-size: 0.85rem;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #000000;
+            border: 2px solid #00ff00;
+            padding: 15px 20px;
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.success {
+            border-color: #00ff00;
+        }
+
+        .notification.error {
+            background: #000000;
+            color: #ff0000;
+            border-color: #ff0000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #666666;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #888888;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Backend Development Demonstration</h1>
+    </header>
+
+    <div class="container">
+        <!-- Terminal Panel -->
+        <div class="panel">
+            <h2>SQL Terminal + Actions</h2>
+            <div id="terminal-section">
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button onclick="createOrder()">Create Order</button>
+                    <button onclick="runConcurrencyTest()">Concurrency Test (20x)</button>
+                    <button onclick="showAddProductForm()">Add Product</button>
+                    <button onclick="clearTerminal()">Reset Terminal</button>
+                    <button onclick="quickQuery('SELECT COUNT(*) as total_orders, SUM(&quot;totalAmount&quot;) as revenue FROM &quot;Order&quot;')">Statistics</button>
+                    <button onclick="resetData()">Reset Database</button>
+                    <button class="full-width-button" onclick="quickQuery('SELECT * FROM &quot;Product&quot;')">View Products</button>
+                </div>
+
+                <div id="terminal-output">
+                    <div class="terminal-line terminal-success">Terminal ready</div>
+                    <div class="terminal-line terminal-info">Use action buttons above to interact with the backend</div>
+                    <div class="terminal-line terminal-info">Quick queries for common operations</div>
+                    <div class="terminal-line terminal-info">Type HELP SELECT, HELP INSERT, HELP UPDATE, or HELP DELETE for SQL examples</div>
+                </div>
+                <div class="terminal-input-container">
+                    <input type="text" id="terminal-input" placeholder="Enter SQL query (SELECT, INSERT, UPDATE, DELETE...)" autocomplete="off">
+                    <button onclick="executeCommand()">Execute</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Panel -->
+        <div class="panel">
+            <h2>Live Inventory Monitor</h2>
+            <div id="inventory-section">
+                <div class="inventory-controls">
+                    <span class="refresh-status" id="refresh-status">Auto-refresh: ON</span>
+                    <button onclick="toggleAutoRefresh()">Toggle Auto-Refresh</button>
+                </div>
+                <div id="inventory-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Stock</th>
+                                <th>Price</th>
+                                <th>Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-body">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #888;">Loading inventory...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let autoRefresh = true;
+        let refreshInterval = null;
+        let previousInventory = {};
+
+        const terminalOutput = document.getElementById('terminal-output');
+        const terminalInput = document.getElementById('terminal-input');
+
+        terminalInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                executeCommand();
+            }
+        });
+
+        function quickQuery(query) {
+            terminalInput.value = query;
+            executeCommand();
+        }
+
+        async function executeCommand() {
+            const query = terminalInput.value.trim();
+            if (!query) return;
+
+            addTerminalLine(`<span class="terminal-prompt">></span> ${escapeHtml(query)}`, '');
+            terminalInput.value = '';
+
+            // Check for HELP command
+            const helpMatch = query.match(/^HELP\s+(\w+)$/i);
+            if (helpMatch) {
+                const command = helpMatch[1].toUpperCase();
+                showHelp(command);
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/terminal/execute', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    addTerminalLine(`<span class="terminal-info">${result.duration} | Command: ${result.command} | Rows: ${result.rowCount || 0}</span>`, '');
+                    
+                    if (result.data && result.data.length > 0) {
+                        addTerminalLine(formatAsTable(result.data), '');
+                    } else if (result.rowCount > 0) {
+                        addTerminalLine(`${result.command} executed successfully (${result.rowCount} row(s) affected)`, 'terminal-success');
+                    } else {
+                        addTerminalLine('Query executed successfully (0 rows)', 'terminal-success');
+                    }
+                } else {
+                    addTerminalLine(`Error: ${result.error}`, 'terminal-error');
+                }
+            } catch (error) {
+                addTerminalLine(`Connection error: ${error.message}`, 'terminal-error');
+            }
+        }
+
+        function clearTerminal() {
+            const terminalOutput = document.getElementById('terminal-output');
+            terminalOutput.innerHTML = `
+                <div class="terminal-line terminal-success">Terminal cleared</div>
+                <div class="terminal-line terminal-info">Type HELP SELECT, HELP INSERT, HELP UPDATE, or HELP DELETE for SQL examples</div>
+            `;
+        }
+
+        function showHelp(command) {
+            const helpText = {
+                'SELECT': `
+SELECT - Retrieve data from database
+
+Basic syntax:
+  SELECT column1, column2 FROM "TableName"
+  SELECT * FROM "TableName"
+
+Examples:
+  SELECT * FROM "Product"
+  SELECT name, price FROM "Product"
+  SELECT * FROM "Product" WHERE "stockQuantity" > 10
+  SELECT * FROM "Order" ORDER BY "createdAt" DESC LIMIT 5
+  SELECT COUNT(*) FROM "Product"
+  SELECT AVG(price) FROM "Product"
+
+Available tables: Product, Order, OrderItem, User
+                `,
+                'INSERT': `
+INSERT - Add new data to database
+
+Basic syntax:
+  INSERT INTO "TableName" (column1, column2) VALUES (value1, value2)
+
+Examples:
+  INSERT INTO "Product" (id, name, price, "stockQuantity", "updatedAt") 
+    VALUES (gen_random_uuid(), 'New Item', 99.99, 50, NOW())
+  
+  INSERT INTO "User" (id, email, name, password, "createdAt", "updatedAt")
+    VALUES (gen_random_uuid(), 'user@test.com', 'Test User', 'pass123', NOW(), NOW())
+
+Note: Use gen_random_uuid() for id fields and NOW() for timestamps
+                `,
+                'UPDATE': `
+UPDATE - Modify existing data
+
+Basic syntax:
+  UPDATE "TableName" SET column1 = value1 WHERE condition
+
+Examples:
+  UPDATE "Product" SET price = 149.99 WHERE name = 'Laptop'
+  UPDATE "Product" SET "stockQuantity" = "stockQuantity" + 10 WHERE id = 'some-uuid'
+  UPDATE "Product" SET "updatedAt" = NOW() WHERE "stockQuantity" < 5
+  UPDATE "Order" SET status = 'SHIPPED' WHERE status = 'PENDING'
+
+Warning: Always use WHERE clause to avoid updating all rows!
+                `,
+                'DELETE': `
+DELETE - Remove data from database
+
+Basic syntax:
+  DELETE FROM "TableName" WHERE condition
+
+Examples:
+  DELETE FROM "Product" WHERE "stockQuantity" = 0
+  DELETE FROM "Order" WHERE status = 'CANCELLED'
+  DELETE FROM "OrderItem" WHERE "orderId" = 'some-uuid'
+
+Warning: Always use WHERE clause to avoid deleting all rows!
+Note: Cannot delete if referenced by other tables (foreign key constraint)
+                `,
+                'HELP': `
+Available HELP commands:
+  HELP SELECT  - Learn how to query data
+  HELP INSERT  - Learn how to add new data
+  HELP UPDATE  - Learn how to modify data
+  HELP DELETE  - Learn how to remove data
+
+Database tables:
+  Product   - id, name, description, price, stockQuantity, version
+  Order     - id, userId, status, totalAmount, createdAt
+  OrderItem - id, orderId, productId, quantity, price
+  User      - id, email, name, password, createdAt, updatedAt
+                `
+            };
+
+            const help = helpText[command] || helpText['HELP'];
+            addTerminalLine(`<pre class="terminal-info">${help}</pre>`, '');
+        }
+
+        function formatAsTable(data) {
+            if (!data || data.length === 0) return '';
+            
+            const keys = Object.keys(data[0]);
+            let html = '<table class="result-table"><thead><tr>';
+            
+            keys.forEach(key => {
+                html += `<th>${escapeHtml(key)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            data.forEach(row => {
+                html += '<tr>';
+                keys.forEach(key => {
+                    const value = row[key] === null ? 'NULL' : row[key];
+                    html += `<td>${escapeHtml(String(value))}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addTerminalLine(text, className = '') {
+            const line = document.createElement('div');
+            line.className = 'terminal-line ' + className;
+            line.innerHTML = text;
+            terminalOutput.appendChild(line);
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `<strong>${type.toUpperCase()}:</strong> ${message}`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        async function createOrder() {
+            addTerminalLine('<span class="terminal-info">Creating single order...</span>', '');
+            
+            try {
+                const response = await fetch('/api/actions/create-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    addTerminalLine(`${result.message}`, 'terminal-success');
+                    addTerminalLine(JSON.stringify(result.order, null, 2), 'terminal-info');
+                    showNotification('Order created successfully', 'success');
+                } else {
+                    addTerminalLine(`${result.error}`, 'terminal-error');
+                    showNotification(result.error, 'error');
+                }
+            } catch (error) {
+                addTerminalLine(`Error: ${error.message}`, 'terminal-error');
+                showNotification('Failed to create order', 'error');
+            }
+        }
+
+        async function runConcurrencyTest() {
+            addTerminalLine('<span class="terminal-info">Running concurrency test (20 simultaneous orders)...</span>', '');
+            showNotification('Concurrency test started - watch the inventory update', 'info');
+            
+            try {
+                const response = await fetch('/api/actions/run-concurrency-test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    addTerminalLine(`${result.message}`, 'terminal-success');
+                    addTerminalLine(JSON.stringify(result.results, null, 2), 'terminal-info');
+                    showNotification(result.results.verdict, 'success');
+                } else {
+                    addTerminalLine(`${result.error}`, 'terminal-error');
+                    showNotification(result.error, 'error');
+                }
+            } catch (error) {
+                addTerminalLine(`Error: ${error.message}`, 'terminal-error');
+                showNotification('Concurrency test failed', 'error');
+            }
+        }
+
+        function showAddProductForm() {
+            const name = prompt('Product name:');
+            if (!name) return;
+            
+            const price = parseFloat(prompt('Price:'));
+            if (isNaN(price) || price <= 0) {
+                showNotification('Invalid price', 'error');
+                return;
+            }
+            
+            const stock = parseInt(prompt('Stock quantity:'));
+            if (isNaN(stock) || stock < 0) {
+                showNotification('Invalid stock quantity', 'error');
+                return;
+            }
+            
+            const description = prompt('Description (optional):') || '';
+            
+            addProduct({ name, price, stockQuantity: stock, description });
+        }
+
+        async function addProduct(data) {
+            addTerminalLine(`<span class="terminal-info">Adding product "${data.name}"...</span>`, '');
+            
+            try {
+                const response = await fetch('/api/actions/add-product', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    addTerminalLine(`${result.message}`, 'terminal-success');
+                    addTerminalLine(JSON.stringify(result.product, null, 2), 'terminal-info');
+                    showNotification('Product added successfully', 'success');
+                } else {
+                    addTerminalLine(`${result.error}`, 'terminal-error');
+                    showNotification(result.error, 'error');
+                }
+            } catch (error) {
+                addTerminalLine(`Error: ${error.message}`, 'terminal-error');
+                showNotification('Failed to add product', 'error');
+            }
+        }
+
+        async function resetData() {
+            if (!confirm('This will DELETE all data and reset with demo products. Continue?')) {
+                return;
+            }
+            
+            addTerminalLine('<span class="terminal-info">Resetting database...</span>', '');
+            
+            try {
+                const response = await fetch('/api/actions/reset-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    addTerminalLine(`${result.message}`, 'terminal-success');
+                    showNotification('Database reset complete', 'success');
+                    previousInventory = {};
+                } else {
+                    addTerminalLine(`${result.error}`, 'terminal-error');
+                    showNotification(result.error, 'error');
+                }
+            } catch (error) {
+                addTerminalLine(`Error: ${error.message}`, 'terminal-error');
+                showNotification('Failed to reset database', 'error');
+            }
+        }
+
+        async function fetchInventory() {
+            try {
+                const response = await fetch('/api/inventory/live');
+                const data = await response.json();
+
+                updateInventoryTable(data.products);
+                updateRefreshStatus(true);
+            } catch (error) {
+                console.error('Failed to fetch inventory:', error);
+                updateRefreshStatus(false);
+            }
+        }
+
+        function updateInventoryTable(products) {
+            const tbody = document.getElementById('inventory-body');
+            
+            if (!products || products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #888;">No products found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = products.map(product => {
+                const stockClass = product.stockQuantity < 5 ? 'stock-low' : 'stock-normal';
+                const hasChanged = previousInventory[product.id] && 
+                                 previousInventory[product.id] !== product.stockQuantity;
+                
+                previousInventory[product.id] = product.stockQuantity;
+
+                const updatedAt = new Date(product.updatedAt).toLocaleTimeString();
+
+                return `
+                    <tr ${hasChanged ? 'class="stock-changed"' : ''}>
+                        <td>${product.name || 'Unknown'}</td>
+                        <td class="stock-cell ${stockClass}">${product.stockQuantity}</td>
+                        <td class="price-cell">$${parseFloat(product.price).toFixed(2)}</td>
+                        <td class="timestamp">${updatedAt}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateRefreshStatus(success) {
+            const status = document.getElementById('refresh-status');
+            const now = new Date().toLocaleTimeString();
+            
+            if (autoRefresh) {
+                status.textContent = `Auto-refresh: ON (Last: ${now})`;
+                status.className = 'refresh-status active';
+            } else {
+                status.textContent = `Auto-refresh: OFF (Last: ${now})`;
+                status.className = 'refresh-status';
+            }
+        }
+
+        function toggleAutoRefresh() {
+            autoRefresh = !autoRefresh;
+            
+            if (autoRefresh) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+            
+            updateRefreshStatus(true);
+        }
+
+        function startAutoRefresh() {
+            if (refreshInterval) return;
+            
+            fetchInventory();
+            refreshInterval = setInterval(fetchInventory, 2000);
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        startAutoRefresh();
+    </script>
+</body>
+</html>
